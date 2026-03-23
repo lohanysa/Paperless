@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'core/theme/app_theme_option.dart';
 import 'features/home/inicio.pantalla.dart';
 import 'features/settings/configuracion.pantalla.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'bloc/books/book_bloc.dart';
+import 'data/dataBooks/book_repository.dart';
 
 void main() {
   runApp(const MyApp());
@@ -47,7 +50,9 @@ class _MyAppState extends State<MyApp> {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    return BlocProvider(
+      create: (_) => BooksBloc(repository: BookRepository()),
+    child: MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'PAPERLESS',
       theme: currentTheme,
@@ -59,6 +64,7 @@ class _MyAppState extends State<MyApp> {
               onThemeChange: _setTheme,
             ),
       },
+    )
     );
   }
 }
