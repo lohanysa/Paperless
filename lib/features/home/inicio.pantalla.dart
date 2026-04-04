@@ -1,5 +1,4 @@
 // lib/features/home/inicio.pantalla.dart
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -32,7 +31,6 @@ class _InicioPantallaState extends State<InicioPantalla> {
   Future<void> _initStorageFlow() async {
     final granted = await PermissionHandler.requestStoragePermission();
     if (!mounted || !granted) return;
-
     final path  = await DirectoryHelper.getDocumentsDirectoryPath();
     final files = await FileScanner.listFilesByExtensions(
       directoryPath: path,
@@ -44,6 +42,7 @@ class _InicioPantallaState extends State<InicioPantalla> {
     // Despacha las rutas al BLoC.
     // El BLoC extrae metadatos de los que no están en cache
     // y emite BooksLoaded cuando termina.
+    print('iniciando el bloc desde main');
     context.read<BooksBloc>().add(
       LoadAllBooks(files.map((f) => f.path).toList()),
     );
@@ -62,7 +61,7 @@ class _InicioPantallaState extends State<InicioPantalla> {
         // No toca el AppBar ni el Drawer — eficiente.
         child: BlocBuilder<BooksBloc, BooksState>(
           builder: (context, state) {
-
+            print('estamos en las condicionales del estado del bloc');
             if (state is BooksLoading || state is BooksInitial) {
               return const Center(child: CircularProgressIndicator());
             }
@@ -134,7 +133,7 @@ class _InicioPantallaState extends State<InicioPantalla> {
   // ─────────────────────────────────────────────
   Widget _buildBookList(List<Book> books) {
     return Column(
-      children: books.map((book) => book_card(book: book)).toList(),
+      children: books.map((book) => bookcard(book: book)).toList(),
     );
   }
 

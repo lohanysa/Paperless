@@ -2,9 +2,9 @@
 import 'package:flutter/material.dart';
 import '../../../models/booksModels/books.dart';
 
-class book_card extends StatelessWidget {
+class bookcard extends StatelessWidget {
   final Book book;
-  const book_card({super.key, required this.book});
+  const bookcard({super.key, required this.book});
 
   @override
   Widget build(BuildContext context) {

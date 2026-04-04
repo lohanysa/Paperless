@@ -40,6 +40,7 @@ dependencies:
   flutter_bloc: ^9.1.1
   pdfx: ^2.9.2
   epubx: ^4.0.0
+  computer: ^3.2.1
 
 dev_dependencies:
   flutter_test:

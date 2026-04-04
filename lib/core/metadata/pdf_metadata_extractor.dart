@@ -12,7 +12,7 @@ import 'dart:typed_data';
 import 'package:pdfx/pdfx.dart';  // flutter pub add pdfx
 
 
-import '../../Models/booksModels/books.dart';
+import '../../models/booksModels/books.dart';
 import 'metadata_extractor.dart';
 
 class PdfMetadataExtractor implements MetadataExtractor {

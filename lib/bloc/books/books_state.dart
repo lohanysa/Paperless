@@ -1,5 +1,5 @@
 // lib/bloc/books/books_state.dart
-import '../../Models/booksModels/books.dart';
+import '../../models/booksModels/books.dart';
 
 /// Estado base del BooksBloc.
 abstract class BooksState {}

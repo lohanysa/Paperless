@@ -1,5 +1,5 @@
 // lib/core/metadata/metadata_extractor.dart
-import '../../Models/booksModels/books.dart';
+import '../../models/booksModels/books.dart';
 
 /// Contrato que deben implementar todos los extractores de metadatos.
 /// Al programar contra esta interfaz, el repositorio no necesita saber

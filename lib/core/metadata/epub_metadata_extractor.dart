@@ -9,7 +9,7 @@ import 'dart:typed_data';
 import 'package:epubx/epubx.dart';
 
 
-import '../../Models/booksModels/books.dart';
+import '../../models/booksModels/books.dart';
 import 'metadata_extractor.dart';
 
 class EpubMetadataExtractor implements MetadataExtractor {

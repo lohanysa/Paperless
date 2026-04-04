@@ -2,11 +2,10 @@
 //
 // DEPENDENCIA: flutter_bloc
 //   flutter pub add flutter_bloc
-
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:paperless3/core/metadata/metadata_extractor.dart';
 import '../../data/dataBooks/book_repository.dart';
-import '../../Models/booksModels/books.dart';
+import '../../models/booksModels/books.dart';
 import 'books_event.dart';
 import 'books_state.dart';
 
@@ -29,9 +28,11 @@ class BooksBloc extends Bloc<BooksEvent, BooksState> {
 
   /// Carga UN libro: primero revisa el cache, luego extrae si no existe.
   Future<void> _onLoadBookMetadata(
+   
     LoadBookMetadata event,
     Emitter<BooksState> emit,
   ) async {
+     print('entro en el bloc, estas en onloadbookmetadata');
     // ① ¿Ya está en cache? Emite directamente sin tocar el disco.
     if (_cache.containsKey(event.filePath)) {
       emit(BooksLoaded(Map.from(_cache)));
@@ -41,7 +42,9 @@ class BooksBloc extends Bloc<BooksEvent, BooksState> {
     // ② No está en cache → extraer del archivo
     emit(BooksLoading());
     try {
+      print ('inicio estrar el archivo ');
       final book = await _repository.extractMetadata(event.filePath);
+      print ('guarda_ el cahe para la sesion ');
       _cache[event.filePath] = book; // ③ Guardar en cache para la sesión
       emit(BooksLoaded(Map.from(_cache)));
     } on MetadataExtractionException catch (e) {
@@ -58,8 +61,9 @@ class BooksBloc extends Bloc<BooksEvent, BooksState> {
     Emitter<BooksState> emit,
   ) async {
     emit(BooksLoading());
-
+    print('INICIO onLoadAllBooks (BLOC)');
     // Separar los que ya están en cache de los que hay que extraer
+    print ('Separar los que ya están en cache de los que hay que extraer (  BLOC)');
     final cached   = <String>[];
     final toExtract = <String>[];
 
@@ -67,18 +71,21 @@ class BooksBloc extends Bloc<BooksEvent, BooksState> {
       if (_cache.containsKey(path)) {
         cached.add(path);
       } else {
-        toExtract.add(path);
+        toExtract.add(path);  
       }
     }
 
     // Extraer solo los que faltan
+        print('EXTRAER SOLO LO QUE FALTA_ onLoadAllBooks_(BLOC)');
     if (toExtract.isNotEmpty) {
+      print('onLoadAllBooks (BLOC) LLAMA A EXTRACTALL');
       final extracted = await _repository.extractAll(toExtract);
+      print('entra al for de  onLoadAllBooks (bloc)');
       for (final book in extracted) {
         _cache[book.path] = book;
       }
     }
-
+    print('mit(BooksLoaded(Map.from(_cache))); de  onLoadAllBooks (bloc)');
     emit(BooksLoaded(Map.from(_cache)));
   }
 
@@ -87,6 +94,7 @@ class BooksBloc extends Bloc<BooksEvent, BooksState> {
     UpdateReadingProgress event,
     Emitter<BooksState> emit,
   ) async {
+        print('INICIO onUpdateReadingProgress (BLOC)');
     final existing = _cache[event.filePath];
     if (existing == null) return; // Libro no cargado aún
 
