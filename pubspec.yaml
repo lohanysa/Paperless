@@ -40,11 +40,22 @@ dependencies:
   flutter_bloc: ^9.1.1
   pdfx: ^2.9.2
   epubx: ^4.0.0
-  computer: ^3.2.1
+  drift: ^2.32.1
+  drift_flutter: ^0.3.0
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
+  drift_dev: ^2.32.1
+  build_runner: ^2.13.1
+  flutter_launcher_icons: any
+
+
+flutter_icons:
+  android: true
+  ios: true
+  image_path:  'Assets/logo/logo_biblioteca_defauld.PNG'
+
 
   # The "flutter_lints" package below contains a set of recommended lints to
   # encourage good coding practices. The lint set provided by the package is

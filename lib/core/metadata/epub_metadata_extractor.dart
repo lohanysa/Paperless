@@ -11,8 +11,73 @@ import 'package:epubx/epubx.dart';
 
 import '../../models/booksModels/books.dart';
 import 'metadata_extractor.dart';
+// lib/core/metadata/epub_metadata_extractor.dart
+import 'package:image/image.dart' as img; // flutter pub add image
 
 class EpubMetadataExtractor implements MetadataExtractor {
+  @override
+  bool supports(String extension) => extension.toLowerCase() == 'epub';
+
+  @override
+  Future<Book> extract(String filePath) async {
+    final file = File(filePath);
+    if (!await file.exists()) {
+      throw MetadataExtractionException('Archivo no encontrado', filePath);
+    }
+
+    try {
+      final bytes = await file.readAsBytes();
+      final epubBook = await EpubReader.readBook(bytes);
+
+      final title = epubBook.Title ??
+          filePath.split('/').last.replaceAll('.epub', '');
+      final author = epubBook.Author ?? 'Desconocido';
+      final coverBytes = _extractCover(epubBook);
+
+      final chapterCount = epubBook.Chapters?.length ?? 1;
+      final estimatedPages = chapterCount * 12;
+
+      return Book(
+        path: filePath,
+        title: title,
+        author: author,
+        type: 'epub',
+        totalPages: estimatedPages,
+        publisher: epubBook.Schema?.Package?.Metadata?.Publishers?.firstOrNull,
+        language: epubBook.Schema?.Package?.Metadata?.Languages?.firstOrNull,
+        downloadedAt: await file.lastModified(),
+        coverImage: coverBytes,
+      );
+    } catch (e) {
+      throw MetadataExtractionException(e.toString(), filePath);
+    }
+  }
+
+  Uint8List? _extractCover(EpubBook epubBook) {
+    try {
+      final cover = epubBook.CoverImage;
+      if (cover != null) {
+        // CoverImage es img.Image — debemos encodear a bytes JPEG/PNG
+        // NO hacer "as List<int>" — ese era el cast incorrecto
+        return Uint8List.fromList(img.encodeJpg(cover));
+      }
+
+      // Fallback: primer recurso de imagen del EPUB
+      final images = epubBook.Content?.Images;
+      if (images != null && images.isNotEmpty) {
+        final firstImage = images.values.first;
+        if (firstImage.Content != null) {
+          return Uint8List.fromList(firstImage.Content!);
+        }
+      }
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+}
+
+/*class EpubMetadataExtractor implements MetadataExtractor {
 
   @override
   bool supports(String extension) => extension.toLowerCase() == 'epub';
@@ -76,4 +141,4 @@ class EpubMetadataExtractor implements MetadataExtractor {
       return null;
     }
   }
-}
+}*/

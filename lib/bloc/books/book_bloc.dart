@@ -4,12 +4,104 @@
 //   flutter pub add flutter_bloc
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:paperless3/core/metadata/metadata_extractor.dart';
-import '../../data/dataBooks/book_repository.dart';
+import '../../Data/dataBooks/book_repository.dart';
 import '../../models/booksModels/books.dart';
 import 'books_event.dart';
 import 'books_state.dart';
+import 'package:flutter/foundation.dart';
+
+
+
 
 class BooksBloc extends Bloc<BooksEvent, BooksState> {
+  final BookRepository _repository;
+  final Map<String, Book> _cache = {};
+
+  BooksBloc({required BookRepository repository})
+      : _repository = repository,
+        super(BooksInitial()) {
+    on<LoadBookMetadata>(_onLoadBookMetadata);
+    on<LoadAllBooks>(_onLoadAllBooks);
+    on<UpdateReadingProgress>(_onUpdateReadingProgress);
+    on<ClearBooksCache>(_onClearCache);
+  }
+
+  Future<void> _onLoadBookMetadata(
+    LoadBookMetadata event,
+    Emitter<BooksState> emit,
+  ) async {
+    if (_cache.containsKey(event.filePath)) {
+      emit(BooksLoaded(Map.from(_cache)));
+      return;
+    }
+
+    emit(BooksLoading());
+    try {
+      final book = await _repository.extractMetadata(event.filePath);
+      _cache[event.filePath] = book;
+      emit(BooksLoaded(Map.from(_cache)));
+    } on MetadataExtractionException catch (e) {
+      emit(BookLoadError(event.filePath, e.message));
+    } catch (e) {
+      emit(BookLoadError(event.filePath, e.toString()));
+    }
+  }
+
+  Future<void> _onLoadAllBooks(
+    LoadAllBooks event,
+    Emitter<BooksState> emit,
+  ) async {
+    emit(BooksLoading());
+
+    final toExtract = event.filePaths
+        .where((path) => !_cache.containsKey(path))
+        .toList();
+
+    if (toExtract.isNotEmpty) {
+      // extractAll ahora devuelve ExtractionResult con errores explícitos
+      final result = await _repository.extractAll(toExtract);
+
+      for (final book in result.books) {
+        _cache[book.path] = book;
+      }
+
+      // Los errores quedan disponibles para logging o UI futura.
+      // Con Drift, aquí también persistirías result.books en la BD.
+      if (result.hasErrors) {
+        for (final entry in result.errors.entries) {
+          debugPrint('Error extrayendo ${entry.key}: ${entry.value}');
+        }
+      }
+    }
+
+    // Siempre emitimos BooksLoaded — incluso si algunos archivos fallaron,
+    // los que sí se extrajeron deben aparecer en la UI.
+    emit(BooksLoaded(Map.from(_cache)));
+  }
+
+  Future<void> _onUpdateReadingProgress(
+    UpdateReadingProgress event,
+    Emitter<BooksState> emit,
+  ) async {
+    final existing = _cache[event.filePath];
+    if (existing == null) return;
+
+    _cache[event.filePath] = existing.copyWith(
+      lastPageRead: event.currentPage,
+      lastReadAt: DateTime.now(),
+    );
+    emit(BooksLoaded(Map.from(_cache)));
+  }
+
+  Future<void> _onClearCache(
+    ClearBooksCache event,
+    Emitter<BooksState> emit,
+  ) async {
+    _cache.clear();
+    emit(BooksInitial());
+  }
+}
+/*class BooksBloc extends Bloc<BooksEvent, BooksState> {
   final BookRepository _repository;
 
   // Cache en memoria: Map<filePath, Book>
@@ -112,4 +204,4 @@ class BooksBloc extends Bloc<BooksEvent, BooksState> {
     _cache.clear();
     emit(BooksInitial());
   }
-}
+}*/
