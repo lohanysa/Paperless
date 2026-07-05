@@ -1,70 +1,44 @@
+import 'package:ConejoLector/Bloc/Books/Books_event.dart';
 import 'package:flutter/material.dart';
-import 'core/theme/app_theme_option.dart';
-import 'features/home/inicio.pantalla.dart';
-import 'features/settings/configuracion.pantalla.dart';
+import 'package:isar/isar.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'bloc/books/book_bloc.dart';
-import 'Data/dataBooks/book_repository.dart';
+import 'package:ConejoLector/Models/Metadata.dart';
+import 'package:ConejoLector/Bloc/Books/Books_bloc.dart';
 
-void main() {
-  runApp(const MyApp());
+import 'Feature/Home.dart';
+
+void main() async {
+
+  WidgetsFlutterBinding.ensureInitialized();
+
+  final dir = await getApplicationDocumentsDirectory();
+
+  //instancia de isar
+  final isar = await Isar.open(
+    [MetadataSchema],
+    directory : dir.path,
+  );
+  runApp(MyApp(isar :isar));
 }
 
-class MyApp extends StatefulWidget {
-  const MyApp({super.key});
-
-  @override
-  State<MyApp> createState() => _MyAppState();
-}
-
-class _MyAppState extends State<MyApp> {
-  AppThemeOption _theme = AppThemeOption.light;
-
-  ThemeData get currentTheme {
-    switch (_theme) {
-      case AppThemeOption.dark:
-        return ThemeData.dark().copyWith(
-          //useMaterial3: true,
-          colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple, brightness: Brightness.dark),
-        );
-      case AppThemeOption.blue:
-        return ThemeData(
-          brightness: Brightness.light,
-          colorScheme: ColorScheme.fromSeed(seedColor: Colors.blue),
-          useMaterial3: true,
-        );
-      case AppThemeOption.light:
-        return ThemeData(
-          brightness: Brightness.light,
-          colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
-          useMaterial3: true,
-        );
-    }
-  }
-
-  void _setTheme(AppThemeOption selected) {
-    setState(() {
-      _theme = selected;
-    });
-  }
+class MyApp extends StatelessWidget {
+  final Isar isar ;
+  const MyApp({super.key, required this.isar});
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (_) => BooksBloc(repository: BookRepository()),
-    child: MaterialApp(
-      debugShowCheckedModeBanner: false,
-      title: 'PAPERLESS',
-      theme: currentTheme,
-      initialRoute: InicioPantalla.routeName,
-      routes: {
-        InicioPantalla.routeName: (context) => const InicioPantalla(),
-        ConfiguracionPantalla.routeName: (context) => ConfiguracionPantalla(
-              selectedTheme: _theme,
-              onThemeChange: _setTheme,
-            ),
-      },
-    )
+    return MaterialApp(
+      theme: ThemeData(
+        primaryColor: const Color.fromARGB(255, 43, 78, 2),
+      
+      ),
+      home: BlocProvider (
+        create: (context)=> Booksbloc(isar: isar)
+        ..add(CheckInitialStatus()),
+        child : Home()
+      )
     );
   }
 }
+

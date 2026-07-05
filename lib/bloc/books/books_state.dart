@@ -1,32 +1,40 @@
-// lib/bloc/books/books_state.dart
-import '../../models/booksModels/books.dart';
+//estados delos libros
+//1. estado inicial, sin datos
+//2. estado de carga, mientras se escanean los documentos o se cargan los datos
+//3. estado de datos cargados, cuando se han cargado los metadatos de los libros desde la base de datos local (isar)
+//4. estado de error
 
-/// Estado base del BooksBloc.
+
+import 'package:ConejoLector/Models/Metadata.dart';
+
 abstract class BooksState {}
 
-/// Estado inicial — no se ha cargado nada aún.
-class BooksInitial extends BooksState {}
+//verificar si hay datos, estado inicial
+class BooksInitial extends BooksState {
 
-/// Cargando metadatos de uno o más libros.
+  //estado inicial este acto se activa 
+  //la primera vez que se abre el app
+
+}
+
+//no hay datos, estado vacio
+class BooksEmpy extends BooksState {}
+
+//hay datos , estado cargado
+class BooksLoaded extends BooksState {
+
+  final List<Metadata> books;
+  BooksLoaded({required this.books});
+  
+}
+
+//estado de error
+class BooksError extends BooksState {
+  final String message;
+
+  BooksError(this.message);
+}
 class BooksLoading extends BooksState {}
 
-/// Cache con todos los libros cargados.
-/// [books] es un para el mapa de los libros lookup.
-class BooksLoaded extends BooksState {
-  final Map<String, Book> books;
-   BooksLoaded(this.books);
-
-  /// Helper para obtener la lista ordenada por última lectura.
-  List<Book> get recentlyRead {
-    final list = books.values.where((b) => b.lastReadAt != null).toList();
-    list.sort((a, b) => b.lastReadAt!.compareTo(a.lastReadAt!));
-    return list;
-  }
-}
-
-/// Error al cargar un libro específico. Los demás libros siguen disponibles.
-class BookLoadError extends BooksState {
-  final String filePath;
-  final String message;
-   BookLoadError(this.filePath, this.message);
-}
+//permiso denegado, necesitamos decirle algo al usuario
+class BooksPermissionDenied extends BooksState {}

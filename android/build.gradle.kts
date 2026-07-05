@@ -22,3 +22,18 @@ subprojects {
 tasks.register<Delete>("clean") {
     delete(rootProject.layout.buildDirectory)
 }
+
+subprojects {
+    plugins.withId("com.android.library") {
+        val androidExtension = project.extensions.findByName("android") as? com.android.build.gradle.BaseExtension
+        if (androidExtension != null && androidExtension.namespace == null) {
+            androidExtension.namespace = project.group.toString()
+        }
+    }
+    plugins.withId("com.android.application") {
+        val androidExtension = project.extensions.findByName("android") as? com.android.build.gradle.BaseExtension
+        if (androidExtension != null && androidExtension.namespace == null) {
+            androidExtension.namespace = project.group.toString()
+        }
+    }
+}

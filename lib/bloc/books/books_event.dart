@@ -1,30 +1,29 @@
-// lib/bloc/books/books_event.dart
+//gatillo que activa
 
-/// Eventos que la UI puede despachar al BooksBloc.
+
 abstract class BooksEvent {}
 
-/// Solicita cargar los metadatos de UN libro por su ruta.
-/// El BLoC verificará el cache antes de llamar al repositorio.
-class LoadBookMetadata extends BooksEvent {
-  final String filePath;
-  LoadBookMetadata(this.filePath);
+//cheque permisos
+class CheckInitialStatus extends BooksEvent{}
+
+//trigger en casi de estar vacio
+class ScanBooks extends BooksEvent {}
+
+
+//cargar libros en UI
+class LoadBooks extends BooksEvent {}
+
+
+//dispara buscar info de 1 libro
+class ShowBookDetails extends BooksEvent {
+  final int bookId;
+
+  ShowBookDetails(this.bookId);
 }
 
-/// Solicita cargar TODOS los archivos de un directorio.
-/// Usado al abrir la pantalla de inicio para poblar la lista.
-class LoadAllBooks extends BooksEvent {
-  final List<String> filePaths;
-  LoadAllBooks(this.filePaths);
-}
+//evento error
+class ErrorEvent extends BooksEvent {
+  final String message;
 
-/// Actualiza la página actual del libro (progreso de lectura).
-/// Solo actualiza en memoria — no hace extracción.
-class UpdateReadingProgress extends BooksEvent {
-  final String filePath;
-  final int currentPage;
-  UpdateReadingProgress(this.filePath, this.currentPage);
+  ErrorEvent(this.message);
 }
-
-/// Limpia el cache completo. Útil para liberar memoria si la app
-/// lleva mucho tiempo abierta (puedes llamarlo en AppLifecycleState.paused).
-class ClearBooksCache extends BooksEvent {}
