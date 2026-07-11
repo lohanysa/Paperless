@@ -4,6 +4,7 @@ import 'package:ConejoLector/Bloc/Books/Books_state.dart';
 import 'package:ConejoLector/Feature/Components/BookCard.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:ConejoLector/Core/Repository/permisson.dart';
 
 class Home extends StatelessWidget {
   const Home({super.key});
@@ -29,6 +30,7 @@ class Home extends StatelessWidget {
             if (state.books.isEmpty) {
               return const Center(child: Text('No se encontraron libros en el escaneo'));
             }
+            // Si hay libros, construye la lista
             return ListView.builder(
               padding: const EdgeInsets.all(12),
               itemCount: state.books.length,
@@ -44,10 +46,27 @@ class Home extends StatelessWidget {
                     return const Center(child: CircularProgressIndicator());
                   } else if (state is BooksError) {
                     return Center(child: Text('Error: ${state.message}'));
-                  } else {
-                    // cubre BooksInitial y cualquier estado no manejado explícitamente
-                    return const Center(child: CircularProgressIndicator());
-                  }
+                  } else if (state is BooksPermissionDenied) {
+                      return Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(20),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Text(
+                                'Se necesita permiso de almacenamiento para escanear tus libros.',
+                                textAlign: TextAlign.center,
+                              ),
+                              const SizedBox(height: 12),
+                              ElevatedButton(
+                                onPressed: () => PermissionUtil.openSettings(),
+                                child: const Text('Abrir configuración'),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    }
           },
         ),
       );

@@ -1,7 +1,6 @@
 import 'package:permission_handler/permission_handler.dart';
 import 'package:flutter/foundation.dart';
 import 'dart:io' show  Platform;
-import 'package:external_path/external_path.dart';
 
 // esto deberia encargarse solo del permiso 
 // el filter dbeera obtener la ruta 
@@ -9,11 +8,11 @@ import 'package:external_path/external_path.dart';
 class PermissionUtil {
 
   final bool granted;
-  final String DownloadUrl;
+
 
   PermissionUtil({
     required this.granted,
-    required this.DownloadUrl,  
+ 
   });
 
 
@@ -23,26 +22,27 @@ class PermissionUtil {
 
     if(!Platform.isAndroid){
       // puede ser windows, asi que se debe decir que si tiene permisos
-      return PermissionUtil(granted: true, DownloadUrl: '');
+      return PermissionUtil(granted: true);
     }
 
-      final downloadUrl = await ExternalPath.getExternalStoragePublicDirectory(ExternalPath.DIRECTORY_DOWNLOAD);
+      //final downloadUrl = await ExternalPath.getExternalStoragePublicDirectory(ExternalPath.DIRECTORY_DOWNLOAD);
 
       final manageStatus = await Permission.manageExternalStorage.request();
       debugPrint('\x1B[35m  Status del permiso: $manageStatus \x1B[0m');
 
     if (manageStatus.isGranted) {
-      return PermissionUtil(granted: true, DownloadUrl: downloadUrl);
+      return PermissionUtil(granted: true);
     }else{
       //android 10 o inferior
       //en caso de que no se otorgueue por que es inferior
       final storageStatus = await Permission.storage.request();
-      return PermissionUtil(granted: storageStatus.isGranted, DownloadUrl: downloadUrl);
+      return PermissionUtil(granted: storageStatus.isGranted);
 
     }
 
    
   }
+  
     
 
     /* if(isGranted){
