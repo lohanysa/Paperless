@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:ConejoLector/Models/Metadata.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -6,6 +8,8 @@ import 'Books_event.dart';
 import 'Books_state.dart';
 import '/Core/Repository/permisson.dart';
 import 'package:isar/isar.dart';
+
+import 'package:ConejoLector/core/Metadatos/GlobalExtractor.dart';
 
 class Booksbloc extends Bloc<BooksEvent,BooksState>{
   
@@ -19,6 +23,9 @@ class Booksbloc extends Bloc<BooksEvent,BooksState>{
       try{
         final result = await PermissionUtil.checkAndRequestFilePermissions();
         if (result.granted) {
+
+
+          final libros = await GlobalExtractor().escanear(Directory(result.DownloadUrl));
   
           //cuando es cirto los permisos entonces debe obtener las rutas en las que buscar dinamicamente los archivos de los libros 
           //no debe estar quemado en el codigo 
