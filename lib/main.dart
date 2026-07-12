@@ -11,15 +11,16 @@ import 'Feature/Home.dart';
 void main() async {
 
   WidgetsFlutterBinding.ensureInitialized();
-
   final dir = await getApplicationDocumentsDirectory();
 
-  //instancia de isar
-  final isar = await Isar.open(
+  //instancia de isar;
+
+  final isar = Isar.getInstance() ?? await Isar.open(
     [MetadataSchema],
-    directory : dir.path,
+    directory: dir.path,
   );
-  runApp(MyApp(isar :isar));
+  
+  runApp(MyApp(isar: isar));
 }
 
 class MyApp extends StatelessWidget {

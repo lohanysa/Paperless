@@ -66,6 +66,9 @@ class Home extends StatelessWidget {
                           ),
                         ),
                       );
+                    }else {
+                      // cubre BooksInitial y cualquier estado no manejado explícitamente
+                      return const Center(child: CircularProgressIndicator());
                     }
           },
         ),
