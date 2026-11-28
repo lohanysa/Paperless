@@ -1,7 +1,18 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
-    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" /> 
-    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <!-- Las carpetas de la biblioteca se eligen normalmente con el selector
+         del sistema (Storage Access Framework), que no necesita permisos.
+         Pero en Android 11+ ese selector NO deja elegir "Download" ni otras
+         carpetas del sistema: para ellas (Descargas, WhatsApp, Telegram) el
+         usuario puede conceder, de forma opcional, "Acceso a todos los
+         archivos". Ojo: Google Play revisa el uso de MANAGE_EXTERNAL_STORAGE
+         y exige justificarlo al publicar. -->
+    <uses-permission
+        android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="32" />
+    <uses-permission
+        android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
+        tools:ignore="ScopedStorage" />
     <application
         android:requestLegacyExternalStorage="true"
         android:label="paperless3"

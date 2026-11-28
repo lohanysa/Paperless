@@ -30,6 +30,29 @@ android {
         versionName = flutter.versionName
     }
 
+    buildFeatures {
+        buildConfig = true
+    }
+
+    // Dos versiones de la app:
+    //  - play:     para Google Play. SIN "Acceso a todos los archivos"; los
+    //              libros de Descargas/WhatsApp se agregan uno a uno con el
+    //              selector de archivos del sistema.
+    //  - completo: para distribuir fuera de Play (APK propio). Puede leer
+    //              Descargas, WhatsApp y Telegram como carpetas completas.
+    // Uso: flutter run --flavor completo  |  flutter build appbundle --flavor play
+    flavorDimensions += "distribucion"
+    productFlavors {
+        create("play") {
+            dimension = "distribucion"
+            buildConfigField("boolean", "ACCESO_TOTAL", "false")
+        }
+        create("completo") {
+            dimension = "distribucion"
+            buildConfigField("boolean", "ACCESO_TOTAL", "true")
+        }
+    }
+
     buildTypes {
         release {
             // TODO: Add your own signing config for the release build.

@@ -1,85 +1,108 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
-import 'package:ConejoLector/Models/Metadata.dart';
-import 'dart:typed_data';
+import 'package:ConejoLector/Domain/Entities/Book.dart';
 
 class BookCard extends StatelessWidget {
-  final Metadata libro;
+  final Book libro;
   final VoidCallback? onTap;
+  
 
   const BookCard({
     super.key,
     required this.libro,
-    this.onTap,
+    this.onTap, 
   });
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
+    final double progreso = libro.progreso;
+
+    return SizedBox(
+      height: 120,
       child: Card(
+        margin: EdgeInsets.zero,
         elevation: 3,
+        clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(4),
         ),
-        child: Row(
-          children: [
-            // Portada
-            Container(
-              width: 80,
-              height: 120,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(8),
+        child: InkWell(
+          onTap: onTap,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Portada
+              Container(
+                width: 80,
                 color: Colors.grey.shade300,
-                image: libro.portada != null
-                    ? DecorationImage(
-                        image: MemoryImage(Uint8List.fromList(libro.portada!)), ////
+                child: libro.tienePortada
+                    ? Image.file(
+                        File(libro.rutaPortada!),
+                        // Decodificar al tamaño mostrado (x2 retina) ahorra RAM.
+                        cacheWidth: 160,
                         fit: BoxFit.cover,
+                        width: 80,
+                        height: 120,
+                        gaplessPlayback: true,
+                        errorBuilder: (context, error, stackTrace) =>
+                            const Icon(Icons.book, size: 40),
                       )
-                    : null,
+                    : const Icon(Icons.book, size: 40),
               ),
-              child: libro.portada == null
-                  ? const Icon(Icons.book, size: 40)
-                  : null,
-            ),
 
-            const SizedBox(width: 12),
+              const SizedBox(width: 12),
 
-            // Info
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      libro.nombre ?? 'Sin título',
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context)
-                          .textTheme
-                          .titleMedium,
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      libro.autor ?? 'Autor desconocido',
-                      style: Theme.of(context)
-                          .textTheme
-                          .bodySmall,
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      libro.sinopsis ?? '',
-                      maxLines: 3,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context)
-                          .textTheme
-                          .bodySmall,
-                    ),
-                  ],
+              // Info
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 8, bottom: 8, right: 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        libro.nombre,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        libro.autor,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+
+                      const Spacer(),
+
+                      // Barra de avance de lectura
+                      Row(
+                        children: [
+                          Expanded(
+                            child: LinearProgressIndicator(
+                              value: progreso,
+                              minHeight: 6,
+                              backgroundColor: Colors.grey.shade300,
+                              color: Theme.of(context).primaryColor,
+                              borderRadius: BorderRadius.circular(2),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Text(
+                            '${(progreso * 100).toInt()}%',
+                            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
