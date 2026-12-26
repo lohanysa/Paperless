@@ -9,7 +9,7 @@ import 'package:ConejoLector/Domain/Entities/Book.dart';
 import 'package:ConejoLector/Domain/Entities/EventoEscaneo.dart';
 import 'package:ConejoLector/Domain/Repositories/BookRepository.dart';
 import 'package:flutter/foundation.dart';
-import 'package:isar/isar.dart';
+import 'package:isar_community/isar.dart';
 
 /// Implementación concreta de [BookRepository] sobre Isar (capa DATA).
 ///

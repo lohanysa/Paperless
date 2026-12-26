@@ -15,7 +15,7 @@
         tools:ignore="ScopedStorage" />
     <application
         android:requestLegacyExternalStorage="true"
-        android:label="paperless3"
+        android:label="Conejo Lector"
         android:name="${applicationName}"
         android:icon="@mipmap/launcher_icon">
         <activity

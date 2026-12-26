@@ -1,6 +1,6 @@
 import 'package:ConejoLector/Data/Models/Metadata.dart';
 import 'package:ConejoLector/Domain/Entities/Book.dart';
-import 'package:isar/isar.dart';
+import 'package:isar_community/isar.dart';
 
 /// Conversión entre el modelo de Isar ([Metadata]) y la entidad de dominio
 /// ([Book]). Es el ÚNICO lugar que conoce ambos formatos.

@@ -35,7 +35,7 @@ Se abre con el botón ☰ o deslizando desde el borde izquierdo de la pantalla p
 lib/
 ├── main.dart    Arranque: crea las implementaciones y las inyecta
 ├── Domain/      Entidades y contratos, sin Flutter ni Isar
-├── Data/        Isar, extractores PDF/EPUB, portadas y canal con Android
+├── Data/        Isar (isar_community), extractores PDF/EPUB, portadas y canal con Android
 ├── Bloc/        Estado: BooksBloc, CarpetasCubit, ProgresoLecturaCubit
 └── Feature/     Pantallas: inicio, menú, secciones, detalle, carpetas,
                  ajustes y lectores
@@ -74,9 +74,13 @@ flutter build appbundle --flavor play
 Después de modificar una clase de `lib/Data/Models`, regenera el código de Isar y formatéalo:
 
 ```sh
-dart run build_runner build --delete-conflicting-outputs
+dart run build_runner build --force-jit
 dart format lib/Data/Models
 ```
+
+`--force-jit` es necesario: sin esa opción, el generador falla al compilarse.
+
+Se usa `isar_community` en lugar de `isar`, que no es compatible con las páginas de memoria de 16 KB que exige Google Play. El formato de la base de datos es compatible con el anterior.
 
 ### Análisis y pruebas
 
