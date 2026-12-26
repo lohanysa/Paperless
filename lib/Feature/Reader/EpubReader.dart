@@ -1,15 +1,23 @@
 import 'dart:async';
-import 'dart:typed_data';
+import 'dart:math' as math;
 
+import 'package:ConejoLector/Bloc/Lector/PreferenciasLectorCubit.dart';
 import 'package:ConejoLector/Bloc/Lector/ProgresoLecturaCubit.dart';
 import 'package:ConejoLector/Domain/Entities/Book.dart';
 import 'package:ConejoLector/Domain/Entities/Capitulo.dart';
+import 'package:ConejoLector/Domain/Entities/PreferenciasLector.dart';
 import 'package:ConejoLector/Domain/Repositories/ContenidoRepository.dart';
+import 'package:ConejoLector/Feature/Reader/MapaScroll.dart';
 import 'package:ConejoLector/Feature/Reader/PaginadorEpub.dart';
+import 'package:ConejoLector/Feature/Reader/PanelApariencia.dart';
+import 'package:ConejoLector/Feature/Tema/TemaApp.dart';
+import 'package:ConejoLector/Feature/Tema/TemaLector.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-/// Lector de archivos EPUB paginado por pantalla.
+/// Lector de archivos EPUB paginado por pantalla, o con scroll continuo si
+/// se elige en Apariencia (las mismas páginas, una debajo de otra).
 ///
 /// El texto se reparte en páginas del tamaño de la pantalla con la letra
 /// elegida (ver [paginarEpub]), como en cualquier lector de libros: el total
@@ -52,9 +60,10 @@ class _EpubReaderState extends State<EpubReader> {
   PosicionEpub? _ancla;
   PageController? _pageController;
 
-  // ─── Apariencia ──────────────────────────────────────────────────────────────
-  double _fontSize = 17;
-  bool _modoOscuro = true;
+  // Solo se usan con [ModoLectura.scroll].
+  MapaScroll? _mapa;
+  ScrollController? _scrollController;
+
   bool _barraVisible = false;
 
   @override
@@ -67,6 +76,7 @@ class _EpubReaderState extends State<EpubReader> {
   void dispose() {
     _debounce?.cancel();
     _pageController?.dispose();
+    _scrollController?.dispose();
     super.dispose();
   }
 
@@ -91,20 +101,33 @@ class _EpubReaderState extends State<EpubReader> {
 
   // ─── Paginado ────────────────────────────────────────────────────────────────
 
-  Color get _colorTexto =>
-      _modoOscuro ? Colors.white.withValues(alpha: 0.88) : Colors.black87;
+  /// Se leen con `read`: [build] ya se suscribe a los cambios.
+  PreferenciasLector get _prefs =>
+      context.read<PreferenciasLectorCubit>().state;
+
+  TemaLector get _tema => TemaLector.de(_prefs.tema);
+
+  bool get _conScroll => _prefs.modo == ModoLectura.scroll;
 
   ConfigPaginado _config(BuildContext context, Size area) {
-    final base = DefaultTextStyle.of(context).style;
-    // Los colores no influyen en el corte de las páginas: se dibujan aparte.
+    final prefs = _prefs;
+    // Color fijo: no influye en el corte de las páginas (se pone al dibujar),
+    // y si se heredara el del tema, cambiar de tema volvería a paginar.
+    final base = DefaultTextStyle.of(context).style.merge(
+      TextStyle(
+        color: const Color(0xFF000000),
+        decorationColor: const Color(0xFF000000),
+        fontFamily: prefs.fuente.familia,
+      ),
+    );
     return ConfigPaginado(
       area: area,
       estiloTexto: base.merge(
-        TextStyle(fontSize: _fontSize, height: 1.6, letterSpacing: 0.2),
+        TextStyle(fontSize: prefs.tamano, height: 1.6, letterSpacing: 0.2),
       ),
       estiloTitulo: base.merge(
         TextStyle(
-          fontSize: _fontSize + 4,
+          fontSize: prefs.tamano + 4,
           fontWeight: FontWeight.bold,
           height: 1.4,
         ),
@@ -158,15 +181,50 @@ class _EpubReaderState extends State<EpubReader> {
     }
     destino = destino.clamp(0, total - 1);
 
-    _pageController?.dispose();
     setState(() {
       _paginado = resultado;
       _configPaginada = config;
       _configPendiente = null;
       _pagina = destino;
-      _ancla = resultado.paginas[destino].inicio;
-      _pageController = PageController(initialPage: destino);
+      // Se conserva el ancla: moverla al inicio de la página en cada cambio
+      // de letra haría retroceder poco a poco.
+      _ancla ??= resultado.paginas[destino].inicio;
+      _mapa = MapaScroll(resultado, config);
+      _crearControladores();
     });
+    _informarProgreso();
+  }
+
+  /// Controladores nuevos, colocados en [_ancla] (tras paginar o al cambiar
+  /// el modo de desplazamiento).
+  void _crearControladores() {
+    final p = _paginado!;
+    final mapa = _mapa!;
+    // Los anteriores siguen en uso hasta el próximo frame.
+    final paginas = _pageController;
+    final scroll = _scrollController;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      paginas?.dispose();
+      scroll?.dispose();
+    });
+
+    // Alto del contenido (con sus márgenes) menos el de la zona visible.
+    final maximo = math.max(
+      0.0,
+      mapa.altoTotal + _margenArriba - _configPaginada!.area.height,
+    );
+    final altura = math.min(mapa.alturaDe(_ancla!), maximo);
+    _pagina = _conScroll && altura >= maximo
+        ? p.paginas.length - 1
+        : p.paginaDe(_ancla!);
+    _pageController = PageController(initialPage: _pagina);
+    _scrollController = ScrollController(initialScrollOffset: altura)
+      ..addListener(_alDesplazar);
+  }
+
+  void _alCambiarModo() {
+    if (_paginado == null) return;
+    setState(_crearControladores);
     _informarProgreso();
   }
 
@@ -191,9 +249,16 @@ class _EpubReaderState extends State<EpubReader> {
 
   void _irAPagina(int idx, {bool animar = false}) {
     final p = _paginado;
-    final c = _pageController;
-    if (p == null || c == null || !c.hasClients) return;
+    if (p == null) return;
     final destino = idx.clamp(0, p.paginas.length - 1);
+    if (_conScroll) {
+      final s = _scrollController;
+      if (s == null || !s.hasClients) return;
+      s.jumpTo(math.min(_mapa!.inicios[destino], s.position.maxScrollExtent));
+      return;
+    }
+    final c = _pageController;
+    if (c == null || !c.hasClients) return;
     if (animar && (destino - _pagina).abs() == 1) {
       c.animateToPage(
         destino,
@@ -205,6 +270,35 @@ class _EpubReaderState extends State<EpubReader> {
     }
   }
 
+  /// Botón de retroceder. Con scroll, al final del libro pueden verse varias
+  /// páginas a la vez: se busca la primera que de verdad queda más arriba.
+  void _retroceder() {
+    var destino = _pagina - 1;
+    final s = _scrollController;
+    if (_conScroll && s != null && s.hasClients) {
+      while (destino > 0 && _mapa!.inicios[destino] >= s.offset - 1) {
+        destino--;
+      }
+    }
+    _irAPagina(destino);
+  }
+
+  void _alDesplazar() {
+    final s = _scrollController;
+    final mapa = _mapa;
+    if (s == null || mapa == null || !s.hasClients) return;
+    final maximo = s.position.maxScrollExtent;
+    final y = s.offset.clamp(0.0, maximo);
+    _ancla = mapa.posicionEn(y);
+    // La última página puede no llegar nunca arriba: cuenta al tocar el final.
+    final idx = y >= maximo - 1
+        ? _paginado!.paginas.length - 1
+        : mapa.paginaEn(y);
+    if (idx == _pagina) return;
+    setState(() => _pagina = idx);
+    _informarProgreso();
+  }
+
   void _alCambiarPagina(int idx) {
     setState(() {
       _pagina = idx;
@@ -214,10 +308,13 @@ class _EpubReaderState extends State<EpubReader> {
   }
 
   /// Toque: tercio izquierdo = atrás, derecho = adelante, centro = barras.
+  /// Con scroll, cualquier toque muestra las barras.
   void _alTocar(TapUpDetails d, double ancho) {
     final x = d.localPosition.dx;
     if (_barraVisible) {
       setState(() => _barraVisible = false);
+    } else if (_conScroll) {
+      setState(() => _barraVisible = true);
     } else if (x < ancho / 3) {
       _irAPagina(_pagina - 1, animar: true);
     } else if (x > ancho * 2 / 3) {
@@ -247,7 +344,7 @@ class _EpubReaderState extends State<EpubReader> {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: _modoOscuro ? const Color(0xFF1A1A2E) : Colors.white,
+      backgroundColor: _tema.superficie,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -265,11 +362,14 @@ class _EpubReaderState extends State<EpubReader> {
                 style: TextStyle(
                   fontWeight: FontWeight.bold,
                   fontSize: 18,
-                  color: _modoOscuro ? Colors.white : Colors.black87,
+                  color: _tema.titulo,
                 ),
               ),
             ),
-            const Divider(height: 1),
+            Divider(
+              height: 1,
+              color: _tema.controles.colorScheme.outlineVariant,
+            ),
             Expanded(
               child: ListView.builder(
                 controller: scrollCtrl,
@@ -282,7 +382,7 @@ class _EpubReaderState extends State<EpubReader> {
                       _capitulos[i].titulo,
                       style: TextStyle(
                         fontSize: 14,
-                        color: _modoOscuro ? Colors.white70 : Colors.black87,
+                        color: _tema.texto,
                         fontWeight: actual
                             ? FontWeight.bold
                             : FontWeight.normal,
@@ -290,15 +390,12 @@ class _EpubReaderState extends State<EpubReader> {
                     ),
                     trailing: Text(
                       '${p.inicioCapitulo[i] + 1}',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: _modoOscuro ? Colors.white38 : Colors.black38,
-                      ),
+                      style: TextStyle(fontSize: 12, color: _tema.secundario),
                     ),
                     leading: actual
                         ? Icon(
                             Icons.bookmark,
-                            color: Theme.of(context).colorScheme.primary,
+                            color: _tema.controles.colorScheme.primary,
                             size: 18,
                           )
                         : const SizedBox(width: 18),
@@ -318,126 +415,61 @@ class _EpubReaderState extends State<EpubReader> {
 
   // ─── Apariencia ──────────────────────────────────────────────────────────────
 
-  void _cambiarLetra(double v) => setState(() => _fontSize = v);
-
   void _mostrarOpciones() {
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: _modoOscuro ? const Color(0xFF1A1A2E) : Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setModalState) {
-          final color = _modoOscuro ? Colors.white : Colors.black87;
-          final secundario = _modoOscuro ? Colors.white70 : Colors.black54;
-          return Padding(
-            padding: const EdgeInsets.fromLTRB(24, 20, 24, 32),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Apariencia',
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 16,
-                    color: color,
-                  ),
-                ),
-                const SizedBox(height: 20),
-                Text('Tamaño de fuente', style: TextStyle(color: secundario)),
-                Row(
-                  children: [
-                    IconButton(
-                      icon: Icon(Icons.text_decrease, color: color),
-                      onPressed: _fontSize > 12
-                          ? () {
-                              _cambiarLetra(_fontSize - 1);
-                              setModalState(() {});
-                            }
-                          : null,
-                    ),
-                    Expanded(
-                      child: Slider(
-                        value: _fontSize,
-                        min: 12,
-                        max: 26,
-                        divisions: 14,
-                        label: '${_fontSize.round()}pt',
-                        onChanged: (v) {
-                          _cambiarLetra(v);
-                          setModalState(() {});
-                        },
-                      ),
-                    ),
-                    IconButton(
-                      icon: Icon(Icons.text_increase, color: color),
-                      onPressed: _fontSize < 26
-                          ? () {
-                              _cambiarLetra(_fontSize + 1);
-                              setModalState(() {});
-                            }
-                          : null,
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text('Modo oscuro', style: TextStyle(color: secundario)),
-                    Switch(
-                      value: _modoOscuro,
-                      onChanged: (v) {
-                        setState(() => _modoOscuro = v);
-                        setModalState(() {});
-                      },
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          );
-        },
-      ),
-    );
+    // Sin barras se ve mejor la página mientras se ajusta.
+    setState(() => _barraVisible = false);
+    mostrarPanelApariencia(context);
   }
 
   // ─── Build ───────────────────────────────────────────────────────────────────
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final bgColor = _modoOscuro
-        ? const Color(0xFF0F0F1A)
-        : const Color(0xFFFAF8F3);
+    context.watch<PreferenciasLectorCubit>();
+    final theme = _tema.controles;
 
-    return PopScope(
-      canPop: false,
-      onPopInvokedWithResult: _alIntentarSalir,
-      child: Scaffold(
-        backgroundColor: bgColor,
-        body: Stack(
-          children: [
-            _buildContenido(theme),
-            AnimatedPositioned(
-              duration: const Duration(milliseconds: 250),
-              curve: Curves.easeInOut,
-              top: _barraVisible ? 0 : -120,
-              left: 0,
-              right: 0,
-              child: _buildAppBar(),
+    return BlocListener<PreferenciasLectorCubit, PreferenciasLector>(
+      listenWhen: (a, b) => a.modo != b.modo,
+      listener: (_, _) => _alCambiarModo(),
+      child: PopScope(
+        canPop: false,
+        onPopInvokedWithResult: _alIntentarSalir,
+        child: AnnotatedRegion<SystemUiOverlayStyle>(
+          // Iconos de la barra de estado legibles sobre el color de la página.
+          value: SystemUiOverlayStyle(
+            statusBarColor: Colors.transparent,
+            statusBarBrightness: _tema.brillo,
+            statusBarIconBrightness: _tema.esOscuro
+                ? Brightness.light
+                : Brightness.dark,
+          ),
+          child: Theme(
+            data: theme,
+            child: Scaffold(
+              backgroundColor: _tema.fondo,
+              body: Stack(
+                children: [
+                  _buildContenido(theme),
+                  AnimatedPositioned(
+                    duration: const Duration(milliseconds: 250),
+                    curve: Curves.easeInOut,
+                    top: _barraVisible ? 0 : -120,
+                    left: 0,
+                    right: 0,
+                    child: _buildAppBar(),
+                  ),
+                  AnimatedPositioned(
+                    duration: const Duration(milliseconds: 250),
+                    curve: Curves.easeInOut,
+                    bottom: _barraVisible ? 0 : -160,
+                    left: 0,
+                    right: 0,
+                    child: _buildBottomBar(theme),
+                  ),
+                ],
+              ),
             ),
-            AnimatedPositioned(
-              duration: const Duration(milliseconds: 250),
-              curve: Curves.easeInOut,
-              bottom: _barraVisible ? 0 : -160,
-              left: 0,
-              right: 0,
-              child: _buildBottomBar(theme),
-            ),
-          ],
+          ),
         ),
       ),
     );
@@ -453,10 +485,7 @@ class _EpubReaderState extends State<EpubReader> {
             value: valor,
           ),
           const SizedBox(height: 16),
-          Text(
-            texto,
-            style: TextStyle(color: _colorTexto.withValues(alpha: 0.6)),
-          ),
+          Text(texto, style: TextStyle(color: _tema.secundario)),
         ],
       ),
     );
@@ -469,7 +498,7 @@ class _EpubReaderState extends State<EpubReader> {
       return Center(
         child: Text(
           'No se pudo extraer el contenido del EPUB.',
-          style: TextStyle(color: _colorTexto),
+          style: TextStyle(color: _tema.texto),
           textAlign: TextAlign.center,
         ),
       );
@@ -494,7 +523,9 @@ class _EpubReaderState extends State<EpubReader> {
 
         final p = _paginado;
         final ctrl = _pageController;
-        if (p == null || ctrl == null) {
+        final scroll = _scrollController;
+        final mapa = _mapa;
+        if (p == null || ctrl == null || scroll == null || mapa == null) {
           return _buildCargando(
             theme,
             'Paginando… ${(_avancePaginado * 100).round()}%',
@@ -510,20 +541,45 @@ class _EpubReaderState extends State<EpubReader> {
             GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTapUp: (d) => _alTocar(d, constraints.maxWidth),
-              child: PageView.builder(
-                controller: ctrl,
-                itemCount: p.paginas.length,
-                onPageChanged: _alCambiarPagina,
-                itemBuilder: (_, i) => Padding(
-                  padding: EdgeInsets.fromLTRB(
-                    _margenH,
-                    pad.top + _margenArriba,
-                    _margenH,
-                    pad.bottom + _altoPie,
-                  ),
-                  child: _buildPagina(p.paginas[i], dibujo),
-                ),
-              ),
+              child: _conScroll
+                  ? Padding(
+                      // Fuera del scroll: el texto no pasa por debajo de la
+                      // barra de estado ni del número de página.
+                      padding: EdgeInsets.only(
+                        top: pad.top,
+                        bottom: pad.bottom + _altoPie,
+                      ),
+                      child: ListView.builder(
+                        key: ObjectKey(scroll),
+                        controller: scroll,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: _margenH,
+                          vertical: _margenArriba,
+                        ),
+                        itemCount: p.paginas.length,
+                        itemExtentBuilder: (i, _) =>
+                            i < p.paginas.length ? mapa.altoDe(i) : null,
+                        itemBuilder: (_, i) =>
+                            _buildPagina(p.paginas[i], dibujo),
+                      ),
+                    )
+                  : PageView.builder(
+                      // Sin clave nueva, el PageView conserva su posición anterior
+                      // e ignora la página inicial del nuevo controlador.
+                      key: ObjectKey(ctrl),
+                      controller: ctrl,
+                      itemCount: p.paginas.length,
+                      onPageChanged: _alCambiarPagina,
+                      itemBuilder: (_, i) => Padding(
+                        padding: EdgeInsets.fromLTRB(
+                          _margenH,
+                          pad.top + _margenArriba,
+                          _margenH,
+                          pad.bottom + _altoPie,
+                        ),
+                        child: _buildPagina(p.paginas[i], dibujo),
+                      ),
+                    ),
             ),
             // Pie: número de página.
             Positioned(
@@ -534,10 +590,7 @@ class _EpubReaderState extends State<EpubReader> {
                 child: Text(
                   '${_pagina + 1} / ${p.paginas.length}',
                   textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: _colorTexto.withValues(alpha: 0.45),
-                  ),
+                  style: TextStyle(fontSize: 12, color: _tema.secundario),
                 ),
               ),
             ),
@@ -561,7 +614,7 @@ class _EpubReaderState extends State<EpubReader> {
   }
 
   Widget _buildPagina(PaginaEpub pagina, ConfigPaginado config) {
-    final color = _colorTexto;
+    final color = _tema.texto;
     return ClipRect(
       child: OverflowBox(
         alignment: Alignment.topCenter,
@@ -599,26 +652,43 @@ class _EpubReaderState extends State<EpubReader> {
       height: alto,
       child: GestureDetector(
         onLongPress: () => _verImagen(bytes),
-        child: Image.memory(
-          bytes,
-          fit: BoxFit.contain,
-          gaplessPlayback: true,
-          cacheWidth: (ancho * MediaQuery.devicePixelRatioOf(context)).round(),
-          errorBuilder: (_, _, _) => const SizedBox.shrink(),
+        child: Center(
+          child: _conFondo(
+            bytes,
+            Image.memory(
+              bytes,
+              height: alto,
+              fit: BoxFit.contain,
+              gaplessPlayback: true,
+              cacheWidth: (ancho * MediaQuery.devicePixelRatioOf(context))
+                  .round(),
+              errorBuilder: (_, _, _) => const SizedBox.shrink(),
+            ),
+          ),
         ),
       ),
     );
   }
 
+  /// En el tema oscuro, un dibujo negro con fondo transparente no se vería:
+  /// se le pone un fondo claro suave. Los JPEG nunca son transparentes.
+  Widget _conFondo(Uint8List bytes, Widget imagen) {
+    final esJpeg = bytes.length > 1 && bytes[0] == 0xFF && bytes[1] == 0xD8;
+    if (!_tema.esOscuro || esJpeg) return imagen;
+    return ColoredBox(color: Paleta.texto, child: imagen);
+  }
+
   void _verImagen(Uint8List bytes) {
     showDialog<void>(
       context: context,
-      barrierColor: Colors.black,
+      barrierColor: _tema.fondo,
       builder: (ctx) => GestureDetector(
         onTap: () => Navigator.pop(ctx),
         child: InteractiveViewer(
           maxScale: 5,
-          child: Center(child: Image.memory(bytes, fit: BoxFit.contain)),
+          child: Center(
+            child: _conFondo(bytes, Image.memory(bytes, fit: BoxFit.contain)),
+          ),
         ),
       ),
     );
@@ -627,11 +697,9 @@ class _EpubReaderState extends State<EpubReader> {
   // ─── Barras ──────────────────────────────────────────────────────────────────
 
   Widget _buildAppBar() {
-    final overlayColor = _modoOscuro
-        ? Colors.black87
-        : Colors.white.withValues(alpha: 0.95);
-    final color = _modoOscuro ? Colors.white : Colors.black87;
-    final secundario = _modoOscuro ? Colors.white70 : Colors.black54;
+    final overlayColor = _tema.superficie;
+    final color = _tema.titulo;
+    final secundario = _tema.secundario;
     final p = _paginado;
     final capitulo = p == null || _capitulos.isEmpty
         ? null
@@ -698,10 +766,8 @@ class _EpubReaderState extends State<EpubReader> {
   }
 
   Widget _buildBottomBar(ThemeData theme) {
-    final overlayColor = _modoOscuro
-        ? Colors.black87
-        : Colors.white.withValues(alpha: 0.95);
-    final textColor = _modoOscuro ? Colors.white70 : Colors.black54;
+    final overlayColor = _tema.superficie;
+    final textColor = _tema.secundario;
     final total = _paginado?.paginas.length ?? 0;
     final progreso = total > 0 ? (_pagina + 1) / total : 0.0;
 
@@ -724,7 +790,7 @@ class _EpubReaderState extends State<EpubReader> {
             children: [
               IconButton(
                 icon: Icon(Icons.chevron_left, color: textColor, size: 28),
-                onPressed: _pagina > 0 ? () => _irAPagina(_pagina - 1) : null,
+                onPressed: _pagina > 0 ? _retroceder : null,
               ),
               Expanded(
                 child: Column(
@@ -759,7 +825,7 @@ class _EpubReaderState extends State<EpubReader> {
   }
 
   Widget _buildError() {
-    final textColor = _colorTexto;
+    final textColor = _tema.texto;
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
@@ -769,7 +835,7 @@ class _EpubReaderState extends State<EpubReader> {
             Icon(
               Icons.broken_image_outlined,
               size: 64,
-              color: textColor.withValues(alpha: 0.4),
+              color: _tema.secundario,
             ),
             const SizedBox(height: 16),
             Text(
@@ -780,10 +846,7 @@ class _EpubReaderState extends State<EpubReader> {
               const SizedBox(height: 8),
               Text(
                 _error!,
-                style: TextStyle(
-                  color: textColor.withValues(alpha: 0.5),
-                  fontSize: 12,
-                ),
+                style: TextStyle(color: _tema.secundario, fontSize: 12),
                 textAlign: TextAlign.center,
               ),
             ],

@@ -1,6 +1,7 @@
 import 'package:ConejoLector/Domain/Entities/SeccionBiblioteca.dart';
 import 'package:ConejoLector/Feature/Ajustes/AjustesPage.dart';
 import 'package:ConejoLector/Feature/Biblioteca/SeccionPage.dart';
+import 'package:ConejoLector/Feature/Tema/TemaApp.dart';
 import 'package:flutter/material.dart';
 
 /// Menú lateral: secciones de la biblioteca y, tras la línea, los ajustes.
@@ -13,14 +14,14 @@ class MenuLateral extends StatelessWidget {
       child: ListView(
         padding: EdgeInsets.zero,
         children: [
-          DrawerHeader(
-            decoration: BoxDecoration(color: Theme.of(context).primaryColor),
-            child: const Align(
+          const DrawerHeader(
+            decoration: BoxDecoration(color: Paleta.fondo),
+            child: Align(
               alignment: Alignment.bottomLeft,
               child: Text(
                 'Conejo Lector',
                 style: TextStyle(
-                  color: Color.fromARGB(255, 167, 202, 173),
+                  color: Paleta.acentoClaro,
                   fontSize: 24,
                   fontWeight: FontWeight.bold,
                 ),

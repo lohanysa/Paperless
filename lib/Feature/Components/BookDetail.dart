@@ -104,7 +104,7 @@ class _BookDetailState extends State<BookDetail> {
                   : 'Agregar a favoritos',
               icon: Icon(
                 libro.favorito ? Icons.favorite : Icons.favorite_border,
-                color: libro.favorito ? Colors.redAccent : null,
+                color: libro.favorito ? theme.colorScheme.error : null,
               ),
               onPressed: _alternarFavorito,
             ),
@@ -152,14 +152,14 @@ class _BookDetailState extends State<BookDetail> {
                   if (libro.tipo != TipoArchivo.desconocido)
                     _Chip(
                       label: libro.tipo.name.toUpperCase(),
-                      color: theme.colorScheme.primaryContainer,
-                      textColor: theme.colorScheme.onPrimaryContainer,
+                      color: theme.colorScheme.secondaryContainer,
+                      textColor: theme.colorScheme.onSecondaryContainer,
                     ),
                   const SizedBox(width: 8),
                   _Chip(
                     label: _statusLabel(libro.estado),
                     color: _statusColor(libro.estado, theme),
-                    textColor: theme.colorScheme.onSecondaryContainer,
+                    textColor: _statusTextColor(libro.estado, theme),
                   ),
                 ],
               ),
@@ -226,11 +226,8 @@ class _BookDetailState extends State<BookDetail> {
             child: ElevatedButton(
               onPressed: () => _abrirLector(context),
               style: ElevatedButton.styleFrom(
-                backgroundColor: theme.colorScheme.primary,
-                foregroundColor: theme.colorScheme.onPrimary,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(30),
-                ),
+                backgroundColor: theme.colorScheme.primaryContainer,
+                foregroundColor: theme.colorScheme.onPrimaryContainer,
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -318,7 +315,7 @@ class _BookDetailState extends State<BookDetail> {
       height: 280,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(8),
-        color: Colors.grey.shade300,
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
       ),
       child: const Icon(
         Icons.menu_book,
@@ -344,9 +341,17 @@ class _BookDetailState extends State<BookDetail> {
 
   Color _statusColor(EstadoLectura estado, ThemeData theme) {
     return switch (estado) {
-      EstadoLectura.leyendo => Colors.blue.shade100,
-      EstadoLectura.completado => Colors.green.shade100,
+      EstadoLectura.leyendo => theme.colorScheme.primary,
+      EstadoLectura.completado => theme.colorScheme.primaryContainer,
       EstadoLectura.noLeido => theme.colorScheme.secondaryContainer,
+    };
+  }
+
+  Color _statusTextColor(EstadoLectura estado, ThemeData theme) {
+    return switch (estado) {
+      EstadoLectura.leyendo => theme.colorScheme.onPrimary,
+      EstadoLectura.completado => theme.colorScheme.onPrimaryContainer,
+      EstadoLectura.noLeido => theme.colorScheme.onSecondaryContainer,
     };
   }
 }

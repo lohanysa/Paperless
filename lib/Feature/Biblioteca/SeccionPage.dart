@@ -116,7 +116,7 @@ class SeccionPage extends StatelessWidget {
           Icon(
             iconoDeSeccion(seccion),
             size: 64,
-            color: Theme.of(context).primaryColor,
+            color: Theme.of(context).colorScheme.primary,
           ),
           const SizedBox(height: 16),
           Text(texto, textAlign: TextAlign.center),

@@ -33,7 +33,18 @@ sealed class FragmentoPagina {
   final double arriba;
   final double abajo;
 
-  const FragmentoPagina({required this.arriba, required this.abajo});
+  /// Alto con el que se dibuja, sin contar [arriba] ni [abajo].
+  final double alto;
+
+  /// Dónde empieza dentro del libro.
+  final PosicionEpub inicio;
+
+  const FragmentoPagina({
+    required this.arriba,
+    required this.abajo,
+    required this.alto,
+    required this.inicio,
+  });
 }
 
 class FragmentoTexto extends FragmentoPagina {
@@ -45,20 +56,21 @@ class FragmentoTexto extends FragmentoPagina {
     required this.esTitulo,
     required super.arriba,
     required super.abajo,
+    required super.alto,
+    required super.inicio,
   });
 }
 
 class FragmentoImagen extends FragmentoPagina {
+  /// Se dibuja con el ancho de la página y `BoxFit.contain`.
   final Uint8List bytes;
 
-  /// Alto con el que se dibuja (ancho = el de la página, `BoxFit.contain`).
-  final double alto;
-
   const FragmentoImagen(
-    this.bytes,
-    this.alto, {
+    this.bytes, {
     required super.arriba,
     required super.abajo,
+    required super.alto,
+    required super.inicio,
   });
 }
 
@@ -70,6 +82,10 @@ class PaginaEpub {
   final List<FragmentoPagina> fragmentos;
 
   const PaginaEpub(this.capitulo, this.inicio, this.fragmentos);
+
+  /// Alto del contenido (puede ser menor que el de la pantalla).
+  double get alto =>
+      fragmentos.fold(0, (s, f) => s + f.arriba + f.alto + f.abajo);
 }
 
 /// Todo lo que determina dónde se corta cada página. Si cambia algo de esto,
@@ -204,7 +220,13 @@ Future<ResultadoPaginado?> paginarEpub(
             }
             final a = y == 0 ? 0.0 : config.espacioImagen;
             actual.add(
-              FragmentoImagen(bytes, h, arriba: a, abajo: config.espacioImagen),
+              FragmentoImagen(
+                bytes,
+                alto: h,
+                inicio: PosicionEpub(c, i),
+                arriba: a,
+                abajo: config.espacioImagen,
+              ),
             );
             y += a + h + config.espacioImagen;
 
@@ -231,6 +253,8 @@ Future<ResultadoPaginado?> paginarEpub(
                     esTitulo: esTitulo,
                     arriba: arriba,
                     abajo: abajo,
+                    alto: painter.height,
+                    inicio: PosicionEpub(c, i, desde),
                   ),
                 );
                 y += arriba + painter.height + abajo;
@@ -272,6 +296,8 @@ Future<ResultadoPaginado?> paginarEpub(
                     esTitulo: esTitulo,
                     arriba: arriba,
                     abajo: abajo,
+                    alto: painter.height,
+                    inicio: PosicionEpub(c, i, desde),
                   ),
                 );
                 y += arriba + painter.height + abajo;
@@ -291,6 +317,8 @@ Future<ResultadoPaginado?> paginarEpub(
                   esTitulo: esTitulo,
                   arriba: arriba,
                   abajo: 0,
+                  alto: ultima.baseline + ultima.descent,
+                  inicio: PosicionEpub(c, i, desde),
                 ),
               );
               desde += fin;

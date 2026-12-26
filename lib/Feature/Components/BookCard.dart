@@ -35,7 +35,7 @@ class BookCard extends StatelessWidget {
               // Portada
               Container(
                 width: 80,
-                color: Colors.grey.shade300,
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
                 child: libro.tienePortada
                     ? Image.file(
                         File(libro.rutaPortada!),
@@ -71,7 +71,9 @@ class BookCard extends StatelessWidget {
                         libro.autor,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.bodySmall,
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
                       ),
 
                       const Spacer(),
@@ -83,8 +85,8 @@ class BookCard extends StatelessWidget {
                             child: LinearProgressIndicator(
                               value: progreso,
                               minHeight: 6,
-                              backgroundColor: Colors.grey.shade300,
-                              color: Theme.of(context).primaryColor,
+                              backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+                              color: Theme.of(context).colorScheme.primary,
                               borderRadius: BorderRadius.circular(2),
                             ),
                           ),

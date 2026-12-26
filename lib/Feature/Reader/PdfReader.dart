@@ -140,7 +140,7 @@ class _PdfReaderState extends State<PdfReader> {
       canPop: false,
       onPopInvokedWithResult: _alIntentarSalir,
       child: Scaffold(
-        backgroundColor: Colors.black,
+        backgroundColor: theme.colorScheme.surface,
         body: Stack(
           children: [
             // ── Visor PDF ────────────────────────────────────────────────────────

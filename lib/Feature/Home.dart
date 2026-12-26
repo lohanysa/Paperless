@@ -20,16 +20,12 @@ class Home extends StatelessWidget {
         title: const Text(
           'Conejo Lector',
           style: TextStyle(
-            color: Color.fromARGB(255, 167, 202, 173),
             fontWeight: FontWeight.bold,
           ),
         ),
-        backgroundColor: Theme.of(context).primaryColor,
-        foregroundColor: const Color.fromARGB(255, 167, 202, 173),
         actions: [
           IconButton(
             tooltip: 'Carpetas de la biblioteca',
-            color: const Color.fromARGB(255, 167, 202, 173),
             icon: const Icon(Icons.folder_outlined),
             onPressed: () => abrirCarpetas(context),
           ),
@@ -136,7 +132,7 @@ class Home extends StatelessWidget {
                   Icon(
                     Icons.search_off_rounded,
                     size: 64,
-                    color: Theme.of(context).primaryColor,
+                    color: Theme.of(context).colorScheme.primary,
                   ),
                   const SizedBox(height: 16),
                   Text(
@@ -151,7 +147,7 @@ class Home extends StatelessWidget {
                     'No encontramos libros PDF o EPUB en tus carpetas.',
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: Colors.grey.shade600,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                   ),
                   const SizedBox(height: 24),
@@ -161,8 +157,10 @@ class Home extends StatelessWidget {
                     icon: const Icon(Icons.refresh),
                     label: const Text('Volver a escanear'),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: Theme.of(context).primaryColor,
-                      foregroundColor: const Color.fromARGB(255, 167, 202, 173),
+                      backgroundColor:
+                          Theme.of(context).colorScheme.primaryContainer,
+                      foregroundColor:
+                          Theme.of(context).colorScheme.onPrimaryContainer,
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -187,7 +185,8 @@ class Home extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.error_outline, size: 48, color: Colors.redAccent),
+            Icon(Icons.error_outline,
+                size: 48, color: Theme.of(context).colorScheme.error),
             const SizedBox(height: 12),
             Text(message, textAlign: TextAlign.center),
             const SizedBox(height: 16),
@@ -212,7 +211,7 @@ class Home extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(Icons.folder_special_outlined,
-                size: 72, color: theme.primaryColor),
+                size: 72, color: theme.colorScheme.primary),
             const SizedBox(height: 16),
             Text(
               '¿Dónde están tus libros?',
@@ -227,7 +226,7 @@ class Home extends StatelessWidget {
               'Descargas). Solo se leerán esas carpetas.',
               textAlign: TextAlign.center,
               style: theme.textTheme.bodyMedium
-                  ?.copyWith(color: Colors.grey.shade700),
+                  ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
             ),
             const SizedBox(height: 24),
             FilledButton.icon(
