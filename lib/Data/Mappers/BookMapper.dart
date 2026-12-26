@@ -24,6 +24,7 @@ extension MetadataAEntidad on Metadata {
       modificadoArchivo: modificado_archivo,
       estado: _estadoDesdeInt(Status),
       coleccion: coleccion,
+      favorito: favorito ?? false,
     );
   }
 }
@@ -46,7 +47,8 @@ extension BookAModelo on Book {
       ..ultima_visto = ultimaVisto
       ..modificado_archivo = modificadoArchivo
       ..Status = estado.index
-      ..coleccion = coleccion;
+      ..coleccion = coleccion
+      ..favorito = favorito;
   }
 }
 

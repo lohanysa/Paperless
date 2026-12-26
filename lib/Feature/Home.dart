@@ -3,11 +3,9 @@ import 'package:ConejoLector/Bloc/Books/Books_event.dart';
 import 'package:ConejoLector/Bloc/Books/Books_state.dart';
 import 'package:ConejoLector/Feature/Components/BookCard.dart';
 import 'package:ConejoLector/Feature/Components/BookDetail.dart';
-import 'package:ConejoLector/Bloc/Carpetas/CarpetasCubit.dart';
 import 'package:ConejoLector/Domain/Entities/Book.dart';
-import 'package:ConejoLector/Domain/Repositories/BookRepository.dart';
-import 'package:ConejoLector/Domain/Services/CarpetasService.dart';
-import 'package:ConejoLector/Feature/Carpetas/CarpetasPage.dart';
+import 'package:ConejoLector/Feature/Carpetas/AbrirCarpetas.dart';
+import 'package:ConejoLector/Feature/Menu/MenuLateral.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -17,6 +15,7 @@ class Home extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      drawer: const MenuLateral(),
       appBar: AppBar(
         title: const Text(
           'Conejo Lector',
@@ -26,12 +25,13 @@ class Home extends StatelessWidget {
           ),
         ),
         backgroundColor: Theme.of(context).primaryColor,
+        foregroundColor: const Color.fromARGB(255, 167, 202, 173),
         actions: [
           IconButton(
             tooltip: 'Carpetas de la biblioteca',
             color: const Color.fromARGB(255, 167, 202, 173),
             icon: const Icon(Icons.folder_outlined),
-            onPressed: () => _abrirCarpetas(context),
+            onPressed: () => abrirCarpetas(context),
           ),
         ],
       ),
@@ -167,7 +167,7 @@ class Home extends StatelessWidget {
                   ),
                   const SizedBox(height: 8),
                   TextButton.icon(
-                    onPressed: () => _abrirCarpetas(context),
+                    onPressed: () => abrirCarpetas(context),
                     icon: const Icon(Icons.folder_outlined),
                     label: const Text('Elegir otras carpetas'),
                   ),
@@ -202,36 +202,6 @@ class Home extends StatelessWidget {
     );
   }
 
-  /// Abre la pantalla de carpetas. Al volver, re-escanea si cambiaron (o si
-  /// [escanearSiHayCarpetas] y ya hay alguna, p. ej. desde el estado vacío).
-  Future<void> _abrirCarpetas(
-    BuildContext context, {
-    bool escanearSiHayCarpetas = false,
-  }) async {
-    final bloc = context.read<BooksBloc>();
-    final cubit = CarpetasCubit(
-      carpetas: context.read<CarpetasService>(),
-      repository: context.read<BookRepository>(),
-    )..cargar();
-
-    await Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => BlocProvider.value(
-          value: cubit,
-          child: const CarpetasPage(),
-        ),
-      ),
-    );
-
-    final estado = cubit.state;
-    await cubit.close();
-    if (estado.cambiaron ||
-        (escanearSiHayCarpetas && estado.carpetas.isNotEmpty)) {
-      bloc.add(const ScanBooks());
-    }
-  }
-
   /// Sin libros o sin carpetas: invitar a elegir dónde están los libros.
   Widget _buildElegirCarpetas(BuildContext context) {
     final theme = Theme.of(context);
@@ -262,7 +232,7 @@ class Home extends StatelessWidget {
             const SizedBox(height: 24),
             FilledButton.icon(
               onPressed: () =>
-                  _abrirCarpetas(context, escanearSiHayCarpetas: true),
+                  abrirCarpetas(context, escanearSiHayCarpetas: true),
               icon: const Icon(Icons.create_new_folder_outlined),
               label: const Text('Elegir carpetas'),
             ),

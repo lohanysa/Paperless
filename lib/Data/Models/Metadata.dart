@@ -36,6 +36,8 @@ class Metadata {
 
   int? Status; // 0 = no leido, 1 = leyendo, 2 = completo
 
+  bool? favorito; // null (registros antiguos) = no es favorito
+
   String?
   coleccion; // a que coleccion pertenece el libro, por ejemplo "libros", "revistas", etc., puede pertenecer a varias colecciones
 }

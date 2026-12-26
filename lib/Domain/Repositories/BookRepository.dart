@@ -24,6 +24,9 @@ abstract class BookRepository {
     required EstadoLectura estado,
   });
 
+  /// Marca o desmarca un libro como favorito.
+  Future<void> cambiarFavorito(int id, {required bool favorito});
+
   /// Quita de la biblioteca los libros que pertenecen a la carpeta
   /// [carpetaId] (cuando el usuario la deja de usar). Devuelve cuántos.
   Future<int> quitarLibrosDeCarpeta(String carpetaId);

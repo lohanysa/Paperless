@@ -25,6 +25,7 @@ class FakeBookRepository implements BookRepository {
   final List<EventoEscaneo> eventosEscaneo;
   final progresos = <(int, int, int, EstadoLectura)>[];
   final carpetasQuitadas = <String>[];
+  final favoritos = <(int, bool)>[];
 
   /// Raíces recibidas en cada escaneo.
   final escaneos = <List<String>>[];
@@ -49,6 +50,11 @@ class FakeBookRepository implements BookRepository {
     required EstadoLectura estado,
   }) async {
     progresos.add((id, ultimaPagina, totalPaginas, estado));
+  }
+
+  @override
+  Future<void> cambiarFavorito(int id, {required bool favorito}) async {
+    favoritos.add((id, favorito));
   }
 
   @override

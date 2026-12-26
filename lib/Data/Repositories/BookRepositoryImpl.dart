@@ -78,6 +78,15 @@ class BookRepositoryImpl implements BookRepository {
     });
   }
 
+  @override
+  Future<void> cambiarFavorito(int id, {required bool favorito}) async {
+    await isar.writeTxn(() async {
+      final existente = await isar.metadatas.get(id);
+      if (existente == null) return;
+      await isar.metadatas.put(existente..favorito = favorito);
+    });
+  }
+
   // ─── Migración ───────────────────────────────────────────────────────────────
 
   /// Pasa las portadas antiguas (bytes dentro de Isar) a archivos.
@@ -412,7 +421,7 @@ class BookRepositoryImpl implements BookRepository {
 
   /// Un re-escaneo solo debe refrescar lo que se lee DEL ARCHIVO (título,
   /// autor, nº de páginas, portada...). Lo que genera el USUARIO (progreso,
-  /// estado, colección, fecha de alta) se conserva del registro existente.
+  /// estado, colección, favorito, fecha de alta) se conserva del registro existente.
   ///
   /// También se conserva el `id`, para que las referencias por Id sigan
   /// siendo válidas.
@@ -455,6 +464,7 @@ class BookRepositoryImpl implements BookRepository {
       modificadoArchivo: nuevo.modificadoArchivo,
       estado: existente.estado,
       coleccion: existente.coleccion ?? nuevo.coleccion,
+      favorito: existente.favorito,
     );
   }
 }

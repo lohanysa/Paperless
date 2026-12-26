@@ -67,6 +67,28 @@ class _BookDetailState extends State<BookDetail> {
     bloc.add(const CheckInitialStatus());
   }
 
+  Future<void> _alternarFavorito() async {
+    final id = libro.id;
+    if (id == null) return;
+    final favorito = !libro.favorito;
+    final bloc = context.read<BooksBloc>();
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await context.read<BookRepository>().cambiarFavorito(
+        id,
+        favorito: favorito,
+      );
+    } catch (e) {
+      debugPrint('BookDetail.alternarFavorito: $e');
+      messenger.showSnackBar(
+        const SnackBar(content: Text('No se pudo guardar el favorito.')),
+      );
+      return;
+    }
+    if (mounted) setState(() => libro = libro.copyWith(favorito: favorito));
+    bloc.add(const CheckInitialStatus());
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -74,6 +96,19 @@ class _BookDetailState extends State<BookDetail> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Detalles del libro'),
+        actions: [
+          if (libro.id != null)
+            IconButton(
+              tooltip: libro.favorito
+                  ? 'Quitar de favoritos'
+                  : 'Agregar a favoritos',
+              icon: Icon(
+                libro.favorito ? Icons.favorite : Icons.favorite_border,
+                color: libro.favorito ? Colors.redAccent : null,
+              ),
+              onPressed: _alternarFavorito,
+            ),
+        ],
       ),
 
       body: SafeArea(

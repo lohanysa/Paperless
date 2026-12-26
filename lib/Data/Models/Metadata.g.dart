@@ -25,49 +25,50 @@ const MetadataSchema = CollectionSchema(
       type: IsarType.string,
     ),
     r'creado': PropertySchema(id: 3, name: r'creado', type: IsarType.dateTime),
+    r'favorito': PropertySchema(id: 4, name: r'favorito', type: IsarType.bool),
     r'modificado_archivo': PropertySchema(
-      id: 4,
+      id: 5,
       name: r'modificado_archivo',
       type: IsarType.dateTime,
     ),
-    r'nombre': PropertySchema(id: 5, name: r'nombre', type: IsarType.string),
+    r'nombre': PropertySchema(id: 6, name: r'nombre', type: IsarType.string),
     r'portada': PropertySchema(
-      id: 6,
+      id: 7,
       name: r'portada',
       type: IsarType.longList,
     ),
     r'ruta_archivo': PropertySchema(
-      id: 7,
+      id: 8,
       name: r'ruta_archivo',
       type: IsarType.string,
     ),
     r'ruta_portada': PropertySchema(
-      id: 8,
+      id: 9,
       name: r'ruta_portada',
       type: IsarType.string,
     ),
     r'sinopsis': PropertySchema(
-      id: 9,
+      id: 10,
       name: r'sinopsis',
       type: IsarType.string,
     ),
     r'tipo_archivo': PropertySchema(
-      id: 10,
+      id: 11,
       name: r'tipo_archivo',
       type: IsarType.string,
     ),
     r'total_paginas': PropertySchema(
-      id: 11,
+      id: 12,
       name: r'total_paginas',
       type: IsarType.long,
     ),
     r'ultima_pagina': PropertySchema(
-      id: 12,
+      id: 13,
       name: r'ultima_pagina',
       type: IsarType.long,
     ),
     r'ultima_visto': PropertySchema(
-      id: 13,
+      id: 14,
       name: r'ultima_visto',
       type: IsarType.dateTime,
     ),
@@ -167,16 +168,17 @@ void _metadataSerialize(
   writer.writeString(offsets[1], object.autor);
   writer.writeString(offsets[2], object.coleccion);
   writer.writeDateTime(offsets[3], object.creado);
-  writer.writeDateTime(offsets[4], object.modificado_archivo);
-  writer.writeString(offsets[5], object.nombre);
-  writer.writeLongList(offsets[6], object.portada);
-  writer.writeString(offsets[7], object.ruta_archivo);
-  writer.writeString(offsets[8], object.ruta_portada);
-  writer.writeString(offsets[9], object.sinopsis);
-  writer.writeString(offsets[10], object.tipo_archivo);
-  writer.writeLong(offsets[11], object.total_paginas);
-  writer.writeLong(offsets[12], object.ultima_pagina);
-  writer.writeDateTime(offsets[13], object.ultima_visto);
+  writer.writeBool(offsets[4], object.favorito);
+  writer.writeDateTime(offsets[5], object.modificado_archivo);
+  writer.writeString(offsets[6], object.nombre);
+  writer.writeLongList(offsets[7], object.portada);
+  writer.writeString(offsets[8], object.ruta_archivo);
+  writer.writeString(offsets[9], object.ruta_portada);
+  writer.writeString(offsets[10], object.sinopsis);
+  writer.writeString(offsets[11], object.tipo_archivo);
+  writer.writeLong(offsets[12], object.total_paginas);
+  writer.writeLong(offsets[13], object.ultima_pagina);
+  writer.writeDateTime(offsets[14], object.ultima_visto);
 }
 
 Metadata _metadataDeserialize(
@@ -190,17 +192,18 @@ Metadata _metadataDeserialize(
   object.autor = reader.readStringOrNull(offsets[1]);
   object.coleccion = reader.readStringOrNull(offsets[2]);
   object.creado = reader.readDateTimeOrNull(offsets[3]);
+  object.favorito = reader.readBoolOrNull(offsets[4]);
   object.id = id;
-  object.modificado_archivo = reader.readDateTimeOrNull(offsets[4]);
-  object.nombre = reader.readStringOrNull(offsets[5]);
-  object.portada = reader.readLongList(offsets[6]);
-  object.ruta_archivo = reader.readStringOrNull(offsets[7]);
-  object.ruta_portada = reader.readStringOrNull(offsets[8]);
-  object.sinopsis = reader.readStringOrNull(offsets[9]);
-  object.tipo_archivo = reader.readStringOrNull(offsets[10]);
-  object.total_paginas = reader.readLongOrNull(offsets[11]);
-  object.ultima_pagina = reader.readLongOrNull(offsets[12]);
-  object.ultima_visto = reader.readDateTimeOrNull(offsets[13]);
+  object.modificado_archivo = reader.readDateTimeOrNull(offsets[5]);
+  object.nombre = reader.readStringOrNull(offsets[6]);
+  object.portada = reader.readLongList(offsets[7]);
+  object.ruta_archivo = reader.readStringOrNull(offsets[8]);
+  object.ruta_portada = reader.readStringOrNull(offsets[9]);
+  object.sinopsis = reader.readStringOrNull(offsets[10]);
+  object.tipo_archivo = reader.readStringOrNull(offsets[11]);
+  object.total_paginas = reader.readLongOrNull(offsets[12]);
+  object.ultima_pagina = reader.readLongOrNull(offsets[13]);
+  object.ultima_visto = reader.readDateTimeOrNull(offsets[14]);
   return object;
 }
 
@@ -220,13 +223,13 @@ P _metadataDeserializeProp<P>(
     case 3:
       return (reader.readDateTimeOrNull(offset)) as P;
     case 4:
-      return (reader.readDateTimeOrNull(offset)) as P;
+      return (reader.readBoolOrNull(offset)) as P;
     case 5:
-      return (reader.readStringOrNull(offset)) as P;
+      return (reader.readDateTimeOrNull(offset)) as P;
     case 6:
-      return (reader.readLongList(offset)) as P;
-    case 7:
       return (reader.readStringOrNull(offset)) as P;
+    case 7:
+      return (reader.readLongList(offset)) as P;
     case 8:
       return (reader.readStringOrNull(offset)) as P;
     case 9:
@@ -234,10 +237,12 @@ P _metadataDeserializeProp<P>(
     case 10:
       return (reader.readStringOrNull(offset)) as P;
     case 11:
-      return (reader.readLongOrNull(offset)) as P;
+      return (reader.readStringOrNull(offset)) as P;
     case 12:
       return (reader.readLongOrNull(offset)) as P;
     case 13:
+      return (reader.readLongOrNull(offset)) as P;
+    case 14:
       return (reader.readDateTimeOrNull(offset)) as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
@@ -944,6 +949,32 @@ extension MetadataQueryFilter
           upper: upper,
           includeUpper: includeUpper,
         ),
+      );
+    });
+  }
+
+  QueryBuilder<Metadata, Metadata, QAfterFilterCondition> favoritoIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'favorito'),
+      );
+    });
+  }
+
+  QueryBuilder<Metadata, Metadata, QAfterFilterCondition> favoritoIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'favorito'),
+      );
+    });
+  }
+
+  QueryBuilder<Metadata, Metadata, QAfterFilterCondition> favoritoEqualTo(
+    bool? value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'favorito', value: value),
       );
     });
   }
@@ -2298,6 +2329,18 @@ extension MetadataQuerySortBy on QueryBuilder<Metadata, Metadata, QSortBy> {
     });
   }
 
+  QueryBuilder<Metadata, Metadata, QAfterSortBy> sortByFavorito() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'favorito', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Metadata, Metadata, QAfterSortBy> sortByFavoritoDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'favorito', Sort.desc);
+    });
+  }
+
   QueryBuilder<Metadata, Metadata, QAfterSortBy> sortByModificado_archivo() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'modificado_archivo', Sort.asc);
@@ -2458,6 +2501,18 @@ extension MetadataQuerySortThenBy
     });
   }
 
+  QueryBuilder<Metadata, Metadata, QAfterSortBy> thenByFavorito() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'favorito', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Metadata, Metadata, QAfterSortBy> thenByFavoritoDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'favorito', Sort.desc);
+    });
+  }
+
   QueryBuilder<Metadata, Metadata, QAfterSortBy> thenById() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'id', Sort.asc);
@@ -2610,6 +2665,12 @@ extension MetadataQueryWhereDistinct
     });
   }
 
+  QueryBuilder<Metadata, Metadata, QDistinct> distinctByFavorito() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'favorito');
+    });
+  }
+
   QueryBuilder<Metadata, Metadata, QDistinct> distinctByModificado_archivo() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'modificado_archivo');
@@ -2710,6 +2771,12 @@ extension MetadataQueryProperty
   QueryBuilder<Metadata, DateTime?, QQueryOperations> creadoProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'creado');
+    });
+  }
+
+  QueryBuilder<Metadata, bool?, QQueryOperations> favoritoProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'favorito');
     });
   }
 

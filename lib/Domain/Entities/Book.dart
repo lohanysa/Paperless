@@ -66,6 +66,7 @@ class Book extends Equatable {
   final DateTime? modificadoArchivo;
   final EstadoLectura estado;
   final String? coleccion;
+  final bool favorito;
 
   const Book({
     this.id,
@@ -82,6 +83,7 @@ class Book extends Equatable {
     this.modificadoArchivo,
     this.estado = EstadoLectura.noLeido,
     this.coleccion,
+    this.favorito = false,
   });
 
   bool get tienePortada => rutaPortada != null && rutaPortada!.isNotEmpty;
@@ -103,6 +105,7 @@ class Book extends Equatable {
     DateTime? modificadoArchivo,
     EstadoLectura? estado,
     String? coleccion,
+    bool? favorito,
   }) {
     return Book(
       id: id ?? this.id,
@@ -119,6 +122,7 @@ class Book extends Equatable {
       modificadoArchivo: modificadoArchivo ?? this.modificadoArchivo,
       estado: estado ?? this.estado,
       coleccion: coleccion ?? this.coleccion,
+      favorito: favorito ?? this.favorito,
     );
   }
 
@@ -138,5 +142,6 @@ class Book extends Equatable {
     modificadoArchivo,
     estado,
     coleccion,
+    favorito,
   ];
 }
